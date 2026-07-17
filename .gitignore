@@ -1,0 +1,84 @@
+# ── PYTHON ──
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# ── VARIABLES D'ENVIRONNEMENT ──
+.env
+.env.*
+!.env.example
+
+# ── BASE DE DONNÉES ──
+*.db
+*.sqlite3
+
+# ── LOGS ──
+*.log
+log_output/
+logs/
+
+# ── MODÈLES OCR LOURDS (PaddleOCR / EasyOCR) ──
+.paddleocr/
+~/.paddleocr/
+*.pdparams
+*.pdmodel
+*.pdiparams
+*.pdiparams.info
+inference_results/
+output/
+*.onnx
+
+# EasyOCR models
+~/.EasyOCR/
+*.pth
+*.pt
+
+# ── IMAGES DE TEST / DONNÉES SENSIBLES ──
+images/
+tests/sample_images/
+
+# ── FICHIERS TEMPORAIRES PROJET ──
+easy_recto.txt
+easy_verso.txt
+out.txt
+output.txt
+p1.txt
+p2.txt
+
+# ── ANGULAR — node_modules et cache lourds ──
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/tmp/
+frontend/out-tsc/
+frontend/coverage/
+frontend/.sass-cache/
+frontend/connect.lock
+frontend/libpeerconnection.log
+frontend/testem.log
+frontend/typings/
+npm-debug.log
+yarn-error.log
+
+# ── IDE ──
+.vscode/
+.idea/
+*.sublime-workspace
+.history/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── QODO ──
+.qodo/

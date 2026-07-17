@@ -1,0 +1,163 @@
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🪪</span>
+      <div>
+        <div class="logo-title">CNI Sénégal</div>
+        <div class="logo-sub">OCR Extraction Dashboard</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge badge-easy">EasyOCR</span>
+      <span class="badge badge-paddle">PaddleOCR</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- UPLOAD CARD -->
+  <div class="card upload-card">
+    <div class="card-title">📁 Importer les images</div>
+    <div class="upload-grid">
+      <div class="upload-zone" (click)="rectoInput.click()">
+        <input #rectoInput type="file" accept="image/*" (change)="onRecto($event)" hidden>
+        <div *ngIf="!rectoPreview" class="upload-placeholder">
+          <span class="upload-icon">🖼️</span>
+          <span>Recto CNI</span>
+          <span class="upload-hint">Cliquer pour choisir</span>
+        </div>
+        <img *ngIf="rectoPreview" [src]="rectoPreview" class="preview-img" alt="recto">
+        <div *ngIf="rectoPreview" class="preview-label">✅ Recto</div>
+      </div>
+
+      <div class="upload-zone" (click)="versoInput.click()">
+        <input #versoInput type="file" accept="image/*" (change)="onVerso($event)" hidden>
+        <div *ngIf="!versoPreview" class="upload-placeholder">
+          <span class="upload-icon">🖼️</span>
+          <span>Verso CNI</span>
+          <span class="upload-hint">Cliquer pour choisir</span>
+        </div>
+        <img *ngIf="versoPreview" [src]="versoPreview" class="preview-img" alt="verso">
+        <div *ngIf="versoPreview" class="preview-label">✅ Verso</div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="actions">
+      <button class="btn btn-easy" [disabled]="!canSubmit() || easyLoading" (click)="extract('easy')">
+        <span *ngIf="!easyLoading"> EasyOCR</span>
+        <span *ngIf="easyLoading" class="spinner">⏳ Analyse...</span>
+      </button>
+      <button class="btn btn-paddle" [disabled]="!canSubmit() || paddleLoading" (click)="extract('paddle')">
+        <span *ngIf="!paddleLoading"> PaddleOCR</span>
+        <span *ngIf="paddleLoading" class="spinner">⏳ Analyse...</span>
+      </button>
+      <button class="btn btn-both" [disabled]="!canSubmit() || easyLoading || paddleLoading" (click)="extractBoth()">
+        Comparer les deux
+      </button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs" *ngIf="easyResult || paddleResult || easyError || paddleError">
+    <button class="tab" [class.active-easy]="activeTab === 'easy'" (click)="activeTab = 'easy'">
+       EasyOCR
+      <span *ngIf="easyResult" class="tab-score">{{ score(easyResult) }}</span>
+    </button>
+    <button class="tab" [class.active-paddle]="activeTab === 'paddle'" (click)="activeTab = 'paddle'">
+       PaddleOCR
+      <span *ngIf="paddleResult" class="tab-score">{{ score(paddleResult) }}</span>
+    </button>
+  </div>
+
+  <!-- EASY RESULT -->
+  <div *ngIf="activeTab === 'easy'">
+    <div *ngIf="easyError" class="error-card">❌ {{ easyError }}</div>
+    <div *ngIf="easyResult" class="result-grid">
+
+      <!-- SCORE -->
+      <div class="score-card score-easy">
+        <div class="score-label">Score EasyOCR</div>
+        <div class="score-value">{{ score(easyResult) }}</div>
+        <div class="score-bar-bg">
+          <div class="score-bar score-bar-easy" [style.width.%]="scorePercent(easyResult)"></div>
+        </div>
+        <div class="score-percent">{{ scorePercent(easyResult) }}%</div>
+        <div class="mrz-badge" [class.mrz-ok]="easyResult.mrz_valid" [class.mrz-ko]="!easyResult.mrz_valid">
+          MRZ {{ easyResult.mrz_valid ? '✅ Valide' : '❌ Invalide' }}
+        </div>
+        <div class="duree-badge">⏱️ {{ easyResult.duree_ms }} ms</div>
+      </div>
+
+      <!-- RECTO -->
+      <div class="card section-card">
+        <div class="section-title">🪪 Recto — {{ easyResult.recto['numero_cni'] }}</div>
+        <div class="fields-grid">
+          <div *ngFor="let f of fields(easyResult.recto)" class="field-item" [class.field-null]="f[1] === null">
+            <div class="field-key">{{ f[0] }}</div>
+            <div class="field-val">{{ f[1] ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VERSO -->
+      <div class="card section-card">
+        <div class="section-title">🗳️ Verso — Informations électorales</div>
+        <div class="fields-grid">
+          <div *ngFor="let f of fields(easyResult.verso)" class="field-item" [class.field-null]="f[1] === null">
+            <div class="field-key">{{ f[0] }}</div>
+            <div class="field-val">{{ f[1] ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PADDLE RESULT -->
+  <div *ngIf="activeTab === 'paddle'">
+    <div *ngIf="paddleError" class="error-card">❌ {{ paddleError }}</div>
+    <div *ngIf="paddleResult" class="result-grid">
+
+      <!-- SCORE -->
+      <div class="score-card score-paddle">
+        <div class="score-label">Score PaddleOCR</div>
+        <div class="score-value">{{ score(paddleResult) }}</div>
+        <div class="score-bar-bg">
+          <div class="score-bar score-bar-paddle" [style.width.%]="scorePercent(paddleResult)"></div>
+        </div>
+        <div class="score-percent">{{ scorePercent(paddleResult) }}%</div>
+        <div class="mrz-badge" [class.mrz-ok]="paddleResult.mrz_valid" [class.mrz-ko]="!paddleResult.mrz_valid">
+          MRZ {{ paddleResult.mrz_valid ? '✅ Valide' : '❌ Invalide' }}
+        </div>
+        <div class="duree-badge">⏱️ {{ paddleResult.duree_ms }} ms</div>
+      </div>
+
+      <!-- RECTO -->
+      <div class="card section-card">
+        <div class="section-title">🪪 Recto — {{ paddleResult.recto['numero_cni'] }}</div>
+        <div class="fields-grid">
+          <div *ngFor="let f of fields(paddleResult.recto)" class="field-item" [class.field-null]="f[1] === null">
+            <div class="field-key">{{ f[0] }}</div>
+            <div class="field-val">{{ f[1] ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VERSO -->
+      <div class="card section-card">
+        <div class="section-title">🗳️ Verso — Informations électorales</div>
+        <div class="fields-grid">
+          <div *ngFor="let f of fields(paddleResult.verso)" class="field-item" [class.field-null]="f[1] === null">
+            <div class="field-key">{{ f[0] }}</div>
+            <div class="field-val">{{ f[1] ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

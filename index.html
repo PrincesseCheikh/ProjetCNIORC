@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNI Sénégal — OCR</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            font-size: 20px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #1a1a2e;
+            color: white;
+            border-color: #1a1a2e;
+        }
+
+        .upload-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .upload-box {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            position: relative;
+        }
+
+        .upload-box:hover { border-color: #1a1a2e; }
+        .upload-box.has-file { border-color: #22c55e; border-style: solid; }
+
+        .upload-box input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-box .icon { font-size: 28px; margin-bottom: 8px; }
+        .upload-box .label { font-size: 13px; color: #555; font-weight: 600; }
+        .upload-box .hint { font-size: 11px; color: #aaa; margin-top: 4px; }
+        .upload-box .filename { font-size: 11px; color: #22c55e; margin-top: 4px; }
+
+        .preview-img {
+            width: 100%;
+            max-height: 120px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover { background: #2d2d4e; }
+        button[type="submit"]:disabled { background: #aaa; cursor: not-allowed; }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-size: 13px;
+        }
+
+        .result {
+            display: none;
+            margin-top: 24px;
+        }
+
+        .result-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .result-card h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .field { margin-bottom: 6px; }
+        .field-key { font-size: 11px; color: #aaa; }
+        .field-val { font-size: 13px; color: #1a1a2e; font-weight: 500; }
+        .field-val.empty { color: #ccc; font-style: italic; font-weight: 400; }
+
+        .mrz-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .mrz-valid { background: #dcfce7; color: #16a34a; }
+        .mrz-invalid { background: #fee2e2; color: #dc2626; }
+
+        .error-box {
+            display: none;
+            background: #fee2e2;
+            color: #dc2626;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+
+        .debug-box {
+            background: #1a1a2e;
+            color: #a8ff78;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 11px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🪪 CNI Sénégal — OCR</h1>
+    <p class="subtitle">Extraction automatique des données de la Carte Nationale d'Identité</p>
+
+    <div class="tabs">
+        <button class="tab active" onclick="setMode('extract')">Extraction</button>
+        <button class="tab" onclick="setMode('extract-paddle')">Extraction PaddleOCR</button>
+        <button class="tab" onclick="setMode('debug-ocr')">Debug EasyOCR</button>
+        <button class="tab" onclick="setMode('debug-ocr-paddle')">Debug PaddleOCR</button>
+    </div>
+
+    <form id="form">
+        <div class="upload-row">
+            <div class="upload-box" id="box-recto">
+                <input type="file" id="recto" accept="image/*" onchange="onFile('recto')">
+                <div class="icon">🖼️</div>
+                <div class="label">Recto</div>
+                <div class="hint">Face avant de la CNI</div>
+                <div class="filename" id="name-recto"></div>
+                <img class="preview-img" id="preview-recto">
+            </div>
+            <div class="upload-box" id="box-verso">
+                <input type="file" id="verso" accept="image/*" onchange="onFile('verso')">
+                <div class="icon">🖼️</div>
+                <div class="label">Verso</div>
+                <div class="hint">Face arrière de la CNI</div>
+                <div class="filename" id="name-verso"></div>
+                <img class="preview-img" id="preview-verso">
+            </div>
+        </div>
+
+        <button type="submit" id="btn">Lancer l'extraction</button>
+    </form>
+
+    <div class="loader" id="loader">⏳ Traitement en cours...</div>
+    <div class="error-box" id="error"></div>
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+    let mode = 'extract';
+
+    function setMode(m) {
+        mode = m;
+        document.querySelectorAll('.tab').forEach((t, i) => {
+            t.classList.toggle('active', i === ['extract','extract-paddle','debug-ocr','debug-ocr-paddle'].indexOf(m));
+        });
+        const isDebug = m.startsWith('debug');
+        document.getElementById('btn').textContent = isDebug ? 'Voir le texte brut' : 'Lancer l\'extraction';
+        document.getElementById('result').style.display = 'none';
+        document.getElementById('error').style.display = 'none';
+    }
+
+    function onFile(side) {
+        const input = document.getElementById(side);
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById(`name-${side}`).textContent = file.name;
+        document.getElementById(`box-${side}`).classList.add('has-file');
+        const preview = document.getElementById(`preview-${side}`);
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const recto = document.getElementById('recto').files[0];
+        const verso = document.getElementById('verso').files[0];
+        if (!recto || !verso) return alert('Sélectionne les deux images.');
+
+        const btn = document.getElementById('btn');
+        const loader = document.getElementById('loader');
+        const errorBox = document.getElementById('error');
+        const resultDiv = document.getElementById('result');
+
+        btn.disabled = true;
+        loader.style.display = 'block';
+        errorBox.style.display = 'none';
+        resultDiv.style.display = 'none';
+
+        const fd = new FormData();
+        fd.append('recto', recto);
+        fd.append('verso', verso);
+
+        try {
+            const res = await fetch(`http://localhost:8000/${mode}`, { method: 'POST', body: fd });
+            const data = await res.json();
+
+            if (!res.ok) {
+                errorBox.textContent = data.detail || 'Erreur inconnue';
+                errorBox.style.display = 'block';
+            } else {
+                resultDiv.innerHTML = mode.startsWith('debug') ? renderDebug(data) : renderResult(data);
+                resultDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorBox.textContent = 'Impossible de contacter l\'API. Vérifie que le serveur tourne sur localhost:8000';
+            errorBox.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            loader.style.display = 'none';
+        }
+    });
+
+    function val(v) {
+        return v ? `<span class="field-val">${v}</span>` : `<span class="field-val empty">—</span>`;
+    }
+
+    function fields(obj, exclude = []) {
+        return Object.entries(obj)
+            .filter(([k]) => !exclude.includes(k))
+            .map(([k, v]) => `<div class="field"><div class="field-key">${k}</div>${val(v)}</div>`)
+            .join('');
+    }
+
+    function renderResult(data) {
+        const mrzClass = data.mrz_valid ? 'mrz-valid' : 'mrz-invalid';
+        const mrzText = data.mrz_valid ? '✓ MRZ valide' : '✗ MRZ invalide';
+        return `
+            <div class="result-title">Résultat</div>
+            <span class="mrz-badge ${mrzClass}">${mrzText}</span>
+            <div class="result-grid">
+                <div class="result-card">
+                    <h3>Recto</h3>
+                    ${fields(data.recto, ['numero_cni'])}
+                    <div class="field"><div class="field-key">numero_cni</div>${val(data.recto.numero_cni)}</div>
+                </div>
+                <div class="result-card">
+                    <h3>Verso</h3>
+                    ${fields(data.verso, ['numero_cni'])}
+                </div>
+            </div>`;
+    }
+
+    function renderDebug(data) {
+        return `
+            <div class="result-title">Texte brut OCR</div>
+            <p style="font-size:12px;color:#888;margin-bottom:6px">Recto</p>
+            <div class="debug-box">${data.recto_text || '(vide)'}</div>
+            <p style="font-size:12px;color:#888;margin:10px 0 6px">Verso</p>
+            <div class="debug-box">${data.verso_text || '(vide)'}</div>`;
+    }
+</script>
+</body>
+</html>

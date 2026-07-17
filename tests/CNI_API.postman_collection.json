@@ -1,0 +1,309 @@
+{
+  "info": {
+    "name": "CNI Sénégal — OCR API",
+    "description": "Tests API extraction CNI sénégalaise",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. API en ligne",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/docs",
+          "host": ["{{base_url}}"],
+          "path": ["docs"]
+        },
+        "description": "Vérifie que la documentation Swagger est accessible"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('API en ligne - status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Extraire CNI — EasyOCR",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "recto",
+              "type": "file",
+              "src": "",
+              "description": "Image recto de la CNI"
+            },
+            {
+              "key": "verso",
+              "type": "file",
+              "src": "",
+              "description": "Image verso de la CNI"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/extract",
+          "host": ["{{base_url}}"],
+          "path": ["extract"]
+        },
+        "description": "Extraction complète via EasyOCR — retourne recto, verso et mrz_valid"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Contient recto, verso, mrz_valid', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.all.keys('recto', 'verso', 'mrz_valid');",
+              "});",
+              "",
+              "pm.test('numero_cni extrait', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.recto.numero_cni).to.not.be.null;",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "if (json.recto && json.recto.numero_cni) {",
+              "    pm.collectionVariables.set('numero_cni', json.recto.numero_cni);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Preview — image après prétraitement",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "image",
+              "type": "file",
+              "src": "",
+              "description": "Une image CNI (recto ou verso)"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/preview",
+          "host": ["{{base_url}}"],
+          "path": ["preview"]
+        },
+        "description": "Retourne l'image après pipeline de prétraitement en PNG — vérifier visuellement la qualité avant OCR. Dans Postman : Save Response → Save to a file"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Réponse est une image PNG', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Diagnostic OCR — texte brut EasyOCR",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "recto",
+              "type": "file",
+              "src": "",
+              "description": "Image recto de la CNI"
+            },
+            {
+              "key": "verso",
+              "type": "file",
+              "src": "",
+              "description": "Image verso de la CNI"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/debug-ocr",
+          "host": ["{{base_url}}"],
+          "path": ["debug-ocr"]
+        },
+        "description": "Retourne le texte brut lu par EasyOCR sans parsing — utile pour diagnostiquer les erreurs d'extraction"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Contient recto_text et verso_text', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.all.keys('recto_text', 'verso_text');",
+              "});",
+              "",
+              "pm.test('Texte OCR non vide', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.recto_text.length).to.be.above(0);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Extraire CNI — PaddleOCR",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "recto",
+              "type": "file",
+              "src": "",
+              "description": "Image recto de la CNI"
+            },
+            {
+              "key": "verso",
+              "type": "file",
+              "src": "",
+              "description": "Image verso de la CNI"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/extract-paddle",
+          "host": ["{{base_url}}"],
+          "path": ["extract-paddle"]
+        },
+        "description": "Extraction complète via PaddleOCR — comparer les résultats avec EasyOCR"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 ou 501 si PaddleOCR non installé', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 501]);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    pm.test('Contient recto, verso, mrz_valid', function () {",
+              "        var json = pm.response.json();",
+              "        pm.expect(json).to.have.all.keys('recto', 'verso', 'mrz_valid');",
+              "    });",
+              "",
+              "    pm.test('numero_cni extrait', function () {",
+              "        var json = pm.response.json();",
+              "        pm.expect(json.recto.numero_cni).to.not.be.null;",
+              "    });",
+              "}",
+              "",
+              "if (pm.response.code === 501) {",
+              "    pm.test('Message installation PaddleOCR', function () {",
+              "        var json = pm.response.json();",
+              "        pm.expect(json.detail).to.include('PaddleOCR');",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Extraire CNI — Grok Vision (xAI)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "recto",
+              "type": "file",
+              "src": "",
+              "description": "Image recto de la CNI"
+            },
+            {
+              "key": "verso",
+              "type": "file",
+              "src": "",
+              "description": "Image verso de la CNI"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/extract-grok",
+          "host": ["{{base_url}}"],
+          "path": ["extract-grok"]
+        },
+        "description": "Extraction complète via Grok Vision (xAI) — envoie recto + verso en base64 à grok-2-vision-1212"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Contient recto et verso', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.all.keys('recto', 'verso', 'duree_ms', 'mrz_valid');",
+              "});",
+              "",
+              "pm.test('numero_cni extrait', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.recto.numero_cni).to.not.be.null;",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
